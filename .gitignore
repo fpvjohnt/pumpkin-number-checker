@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+# never commit service-account keys
+*service-account*.json
+*credentials*.json

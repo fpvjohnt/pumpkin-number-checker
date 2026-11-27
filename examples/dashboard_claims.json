@@ -1,0 +1,5 @@
+{
+  "_comment": "Numbers 'the dashboard said'. active_months_2017 should match the data; total_trips_2017 is a planted wrong number the checker should catch.",
+  "active_months_2017": 12,
+  "total_trips_2017": 300000
+}

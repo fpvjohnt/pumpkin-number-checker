@@ -1,0 +1,136 @@
+# Pumpkin Labs number checker (v0.1)
+
+Checks a number that a dashboard or an AI produced against the raw source data
+in BigQuery. The claim is compared with the metric computed from the raw table,
+and the metric is recomputed a second, independent way so a wrong definition or
+a data problem gets flagged too. AI is never the sole source of truth.
+
+## Setup
+
+Requires Python 3.10 or newer.
+
+```powershell
+cd D:\Pumpkin
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+Dependencies: `google-cloud-bigquery`, `pandas`, `pytest`.
+
+## Auth
+
+The script uses Google Application Default Credentials. Pick one:
+
+1. **Your own Google account** (easiest for development). Install the
+   [gcloud CLI](https://cloud.google.com/sdk/docs/install), then:
+
+   ```powershell
+   gcloud auth application-default login
+   gcloud config set project YOUR_PROJECT_ID
+   ```
+
+2. **A service account key.** Create a key in the Google Cloud console, give
+   the account the *BigQuery Job User* role on your project, and point the
+   environment at the file:
+
+   ```powershell
+   $env:GOOGLE_APPLICATION_CREDENTIALS = "C:\path\to\key.json"
+   ```
+
+Public datasets are free to read, but queries are billed to a project you own,
+so you need a Google Cloud project with BigQuery enabled. Pass it with
+`--project YOUR_PROJECT_ID` or set `$env:GOOGLE_CLOUD_PROJECT`. The demo
+queries scan a few megabytes, well inside the free monthly tier.
+
+## Run a check
+
+Every check takes a metric name, the SQL that computes it from a raw table, the
+number the dashboard or AI claimed, and an optional tolerance. Add one second
+method so the metric is checked two ways.
+
+**Method 2a: a second SQL query.** Example: count rows two ways.
+
+```powershell
+python check_metric.py --metric total_trips `
+  --sql 'SELECT COUNT(*) FROM `bigquery-public-data.austin_bikeshare.bikeshare_trips`' `
+  --cross-check-sql 'SELECT COUNT(DISTINCT trip_id) FROM `bigquery-public-data.austin_bikeshare.bikeshare_trips`' `
+  --claimed 1500000
+```
+
+**Method 2b: pull rows and aggregate in pandas.** Example: a SUM done in SQL
+and again in Python.
+
+```powershell
+python check_metric.py --metric total_minutes_2017 `
+  --sql 'SELECT SUM(duration_minutes) FROM `bigquery-public-data.austin_bikeshare.bikeshare_trips` WHERE EXTRACT(YEAR FROM start_time) = 2017' `
+  --rows-sql 'SELECT duration_minutes FROM `bigquery-public-data.austin_bikeshare.bikeshare_trips` WHERE EXTRACT(YEAR FROM start_time) = 2017' `
+  --agg sum --column duration_minutes `
+  --claimed 7000000 --tolerance 0.5%
+```
+
+Notes:
+
+- In PowerShell, wrap SQL in **single quotes** so BigQuery's backticks are not
+  treated as escape characters.
+- Any SQL argument can be `@path\to\query.sql` to read the SQL from a file.
+- `--tolerance` is an absolute amount (`5`) or a percent of the claim (`0.5%`).
+  The default is 0, meaning an exact match.
+- `--agg` is one of `sum`, `count`, `count_distinct`, `mean`, `min`, `max`.
+  `count` counts rows; the others use `--column` (default: first column).
+
+### Output
+
+```
+Metric:       total_trips_2017
+Result:       MISMATCH
+  actual:     187,868
+  claimed:    300,000
+  difference: -112,132
+  % diff:     -37.3773%
+Cross-check:  AGREES (alternative SQL)
+  method 1:   187,868
+  method 2:   187,868
+```
+
+(Real output from the demo's planted example, run 2026-11-27.) Exit codes: `0` the claim matches and the
+two methods agree, `1` mismatch or the two methods disagree, `2` a usage or
+query error.
+
+## Demo
+
+Runs two checks against the public table
+`bigquery-public-data.austin_bikeshare.bikeshare_trips`, restricted to 2017 so
+the numbers stay stable as the table grows:
+
+- `active_months_2017`: the dashboard claims 12 months with trips. Expected MATCH.
+- `total_trips_2017`: the dashboard claims a planted round number. Expected MISMATCH.
+
+```powershell
+python examples\demo.py --project YOUR_PROJECT_ID
+```
+
+The claims live in `examples\dashboard_claims.json`; edit them to try your own
+numbers. The demo exits `0` only when the matching example matches and the
+planted error is caught.
+
+## Tests
+
+The tests replace BigQuery with a fake client, so they need no credentials and
+no network:
+
+```powershell
+pytest
+```
+
+## How it works
+
+`check_metric.py` is a single file:
+
+- `run_scalar_query` runs SQL that must return one value.
+- `run_rows_query` and `recompute_in_pandas` pull raw rows and aggregate them in Python.
+- `compare` produces the MATCH / MISMATCH verdict with difference and percent difference.
+- `check_metric` runs method 1, then method 2, and returns a `CheckResult`.
+- `main` is the command line.
+
+The BigQuery client is always passed in, which is what lets the tests fake it.
