@@ -1,0 +1,26 @@
+{
+  "_comment": "Batch config for check_batch.py. 'claimed' values stand in for what a dashboard or AI reported. total_trips_2017 is a planted wrong number and should MISMATCH; the other two should MATCH.",
+  "project": "pumpkin-labs-516794",
+  "defaults": { "tolerance": "0" },
+  "checks": [
+    {
+      "metric": "active_months_2017",
+      "sql": "SELECT COUNT(DISTINCT FORMAT_TIMESTAMP('%Y-%m', start_time)) FROM `bigquery-public-data.austin_bikeshare.bikeshare_trips` WHERE EXTRACT(YEAR FROM start_time) = 2017",
+      "claimed": 12,
+      "rows_sql": "SELECT EXTRACT(MONTH FROM start_time) AS trip_month, COUNT(*) AS trips FROM `bigquery-public-data.austin_bikeshare.bikeshare_trips` WHERE EXTRACT(YEAR FROM start_time) = 2017 GROUP BY trip_month",
+      "agg": "count"
+    },
+    {
+      "metric": "total_trips_2017",
+      "sql": "SELECT COUNT(*) FROM `bigquery-public-data.austin_bikeshare.bikeshare_trips` WHERE EXTRACT(YEAR FROM start_time) = 2017",
+      "claimed": 300000,
+      "cross_check_sql": "SELECT COUNT(DISTINCT trip_id) FROM `bigquery-public-data.austin_bikeshare.bikeshare_trips` WHERE EXTRACT(YEAR FROM start_time) = 2017"
+    },
+    {
+      "metric": "total_trips_2017_verified",
+      "sql": "@sql/total_trips_2017.sql",
+      "claimed": 187868,
+      "cross_check_sql": "SELECT COUNT(DISTINCT trip_id) FROM `bigquery-public-data.austin_bikeshare.bikeshare_trips` WHERE EXTRACT(YEAR FROM start_time) = 2017"
+    }
+  ]
+}

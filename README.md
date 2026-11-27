@@ -97,6 +97,61 @@ Cross-check:  AGREES (alternative SQL)
 two methods agree, `1` mismatch or the two methods disagree, `2` a usage or
 query error.
 
+## Run many checks from a config
+
+`check_batch.py` runs every check listed in a JSON file, prints each report and
+a summary table, and exits non-zero if any metric mismatched or its two methods
+disagreed. This is the day-to-day way to use the checker: keep one config per
+dashboard, with the dashboard's numbers as the `claimed` values.
+
+```powershell
+python check_batch.py examples\austin_bikeshare.json
+python check_batch.py examples\austin_bikeshare.json --summary-only
+```
+
+Config shape:
+
+```json
+{
+  "project": "my-gcp-project",
+  "defaults": { "tolerance": "0" },
+  "checks": [
+    {
+      "metric": "total_trips_2017",
+      "sql": "@sql/total_trips_2017.sql",
+      "claimed": 187868,
+      "cross_check_sql": "SELECT COUNT(DISTINCT trip_id) FROM ..."
+    },
+    {
+      "metric": "total_minutes_2017",
+      "sql": "SELECT SUM(duration_minutes) FROM ...",
+      "claimed": 7000000,
+      "tolerance": "0.5%",
+      "rows_sql": "SELECT duration_minutes FROM ...",
+      "agg": "sum",
+      "column": "duration_minutes"
+    }
+  ]
+}
+```
+
+Each check takes the same fields as the CLI flags. `@file.sql` paths are
+relative to the config file. `defaults` are applied to every check that does
+not set the key itself. A query that fails is reported as ERROR and the other
+checks still run. Exit codes: `0` all passed, `1` any failed, `2` config error
+or any query error.
+
+Summary output looks like:
+
+```
+METRIC                     RESULT    ACTUAL   CLAIMED  DIFF      CROSS-CHECK
+active_months_2017         MATCH     12       12       0         agrees
+total_trips_2017           MISMATCH  187,868  300,000  -112,132  agrees
+total_trips_2017_verified  MATCH     187,868  187,868  0         agrees
+
+3 checks: 2 passed, 1 failed, 0 errors
+```
+
 ## Demo
 
 Runs two checks against the public table
@@ -125,7 +180,7 @@ pytest
 
 ## How it works
 
-`check_metric.py` is a single file:
+`check_metric.py` holds the checker; `check_batch.py` just loops over it:
 
 - `run_scalar_query` runs SQL that must return one value.
 - `run_rows_query` and `recompute_in_pandas` pull raw rows and aggregate them in Python.

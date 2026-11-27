@@ -36,11 +36,14 @@ as incomplete. Never hard-code or "remember" a number as the truth; recompute it
 
 ## Layout
 
-- `check_metric.py` - the checker and its CLI (everything in one file on purpose)
+- `check_metric.py` - the checker and its single-metric CLI (everything in one file on purpose)
+- `check_batch.py` - runs every check in a JSON config, prints a summary, exits non-zero on failure
+- `examples/austin_bikeshare.json` - batch config with two matching claims and one planted error;
+  `examples/sql/` holds SQL referenced from it as `@sql/file.sql`
 - `examples/demo.py` - two checks against `bigquery-public-data.austin_bikeshare.bikeshare_trips`:
   one claim that matches, one planted wrong number that gets caught
 - `examples/dashboard_claims.json` - the "dashboard numbers" the demo validates
-- `tests/test_check_metric.py` - offline tests with a fake BigQuery client
+- `tests/` - offline tests with a fake BigQuery client (`test_check_metric.py`, `test_check_batch.py`)
 - `README.md` - setup, auth, how to run
 
 ## Conventions
@@ -50,5 +53,8 @@ as incomplete. Never hard-code or "remember" a number as the truth; recompute it
   BigQuery access so it can be tested without credentials.
 - The BigQuery client is always injected (`client=...`) so tests can fake it.
 - Exit codes: 0 pass, 1 mismatch or cross-check disagreement, 2 error.
+- Queries bill to GCP project `pumpkin-labs-516794` (BigQuery sandbox, no billing account);
+  auth is Application Default Credentials from `gcloud auth application-default login`.
+- Config files are JSON (standard library). Ask before switching to YAML or adding PyYAML.
 - Tests must run offline: `pytest` from the project root.
 - Do not commit credentials or service-account keys.
