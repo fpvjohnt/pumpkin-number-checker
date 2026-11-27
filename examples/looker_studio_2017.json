@@ -1,18 +1,18 @@
 {
-  "_comment": "Checks for the Looker Studio report described in examples/LOOKER_STUDIO.md. Replace every 'claimed' 0 with the number the scorecard displays, then run: python check_batch.py examples/looker_studio_2017.json",
+  "_comment": "Claims read off the Looker Studio report 'Pumpkin Labs - Austin Bikeshare 2017' on 2026-11-27 (see LOOKER_STUDIO.md). total_minutes_2017_as_first_built is what the Total minutes scorecard showed before the duration_minutes field type was fixed; it should MISMATCH.",
   "project": "pumpkin-labs-516794",
   "defaults": { "tolerance": "0" },
   "checks": [
     {
       "metric": "total_trips_2017",
       "sql": "@sql/total_trips_2017.sql",
-      "claimed": 0,
+      "claimed": 187868,
       "cross_check_sql": "SELECT COUNT(DISTINCT trip_id) FROM `bigquery-public-data.austin_bikeshare.bikeshare_trips` WHERE EXTRACT(YEAR FROM start_time) = 2017"
     },
     {
       "metric": "distinct_bikes_2017",
       "sql": "SELECT COUNT(DISTINCT bike_id) FROM `bigquery-public-data.austin_bikeshare.bikeshare_trips` WHERE EXTRACT(YEAR FROM start_time) = 2017",
-      "claimed": 0,
+      "claimed": 430,
       "rows_sql": "SELECT bike_id FROM `bigquery-public-data.austin_bikeshare.bikeshare_trips` WHERE EXTRACT(YEAR FROM start_time) = 2017",
       "agg": "count_distinct",
       "column": "bike_id"
@@ -20,7 +20,7 @@
     {
       "metric": "total_minutes_2017",
       "sql": "SELECT SUM(duration_minutes) FROM `bigquery-public-data.austin_bikeshare.bikeshare_trips` WHERE EXTRACT(YEAR FROM start_time) = 2017",
-      "claimed": 0,
+      "claimed": 6053804,
       "tolerance": "0.01%",
       "rows_sql": "@sql/durations_2017.sql",
       "agg": "sum",
@@ -29,10 +29,19 @@
     {
       "metric": "avg_minutes_2017",
       "sql": "SELECT AVG(duration_minutes) FROM `bigquery-public-data.austin_bikeshare.bikeshare_trips` WHERE EXTRACT(YEAR FROM start_time) = 2017",
-      "claimed": 0,
+      "claimed": 32.22,
       "tolerance": "0.05%",
       "rows_sql": "@sql/durations_2017.sql",
       "agg": "mean",
+      "column": "duration_minutes"
+    },
+    {
+      "metric": "total_minutes_2017_as_first_built",
+      "sql": "SELECT SUM(duration_minutes) FROM `bigquery-public-data.austin_bikeshare.bikeshare_trips` WHERE EXTRACT(YEAR FROM start_time) = 2017",
+      "claimed": 889,
+      "tolerance": "0.01%",
+      "rows_sql": "@sql/durations_2017.sql",
+      "agg": "sum",
       "column": "duration_minutes"
     }
   ]

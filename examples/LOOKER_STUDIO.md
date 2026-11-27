@@ -1,5 +1,17 @@
 # Checking a Looker Studio report
 
+The report built from these steps on 2026-11-27 is
+<https://lookerstudio.google.com/reporting/5440bb67-65d1-4e43-85c7-cf267aa3920f>
+(private to the Pumpkin Labs Google account). Its four scorecards gave the
+claims now in `looker_studio_2017.json`, and all four matched the raw data.
+
+**Finding from the first build:** Looker Studio auto-typed `duration_minutes`
+as a date part ("Minute"), so a scorecard on it silently became a Count
+Distinct and showed **889** instead of the sum of minutes (6,053,804). The
+checker flags it as a 680,000% mismatch; it is kept in the config as
+`total_minutes_2017_as_first_built`. The fix was Resource > Manage added data
+sources > Edit, and changing the field type to Number.
+
 Looker Studio has no API that returns the numbers a chart displays, so for now
 the dashboard values are copied by hand into `looker_studio_2017.json` and the
 checker recomputes each one two ways from the raw BigQuery table.
@@ -17,10 +29,12 @@ authorise BigQuery access, do so with the same Google account that ran
 
 ## 2. Restrict the report to 2017
 
-- Select the page, then in the right panel open **Page settings** (or File >
-  Report settings).
-- Set the **Date range dimension** to `start_time`.
-- Set **Default date range** to a fixed range: **Jan 1, 2017 to Dec 31, 2017**.
+Add a control > **Date range control**, place it on the page, and set its
+default date range to **Fixed**, Jan 1, 2017 to Dec 31, 2017. It filters every
+chart on the page by `start_time`, the data source's default date field.
+
+Before adding charts, check the field types: Resource > Manage added data
+sources > Edit. `duration_minutes` must be **Number**, not "Minute".
 
 ## 3. Add four scorecards
 
