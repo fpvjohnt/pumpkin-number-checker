@@ -152,6 +152,33 @@ total_trips_2017_verified  MATCH     187,868  187,868  0         agrees
 3 checks: 2 passed, 1 failed, 0 errors
 ```
 
+## Scan a table for silent mistakes
+
+`scan_table.py` looks at a table before anyone builds a dashboard on it. It
+profiles every column with a real query (rows, nulls, distinct values, min,
+max) and warns about the columns that are easy to get wrong:
+
+| Warning | What the data showed | Why it matters |
+|---|---|---|
+| `amount_as_time` | A numeric column named like an amount or duration has values outside 0 to 59 | A BI tool that auto-types it as a time part turns SUM into a count of distinct values |
+| `duplicate_ids` | An id-like column repeats values | COUNT(*) and COUNT(DISTINCT id) disagree; totals may double count |
+| `numeric_as_string` | Every value in a STRING column is a number | It will not SUM or AVG, and sorts alphabetically |
+| `high_nulls` | More than 20% of values are NULL | Averages describe only the rows with a value |
+
+For each amount column it also prints the true SUM computed two ways (SQL and
+pandas), so you can hold it up against the dashboard.
+
+```powershell
+python scan_table.py bigquery-public-data.austin_bikeshare.bikeshare_trips `
+  --where 'EXTRACT(YEAR FROM start_time) = 2017' --project YOUR_PROJECT_ID
+```
+
+On the 2017 bikeshare trips it flags `duration_minutes` as an amount (values
+2 to 5,274) and prints its true total, 6,053,804. That is the column Looker
+Studio auto-typed as a time part and showed as 889. Use `--row-limit` to skip
+the pandas pull on very large tables. Exit codes: `0` no warnings, `1`
+warnings, `2` error.
+
 ## Demo
 
 Runs two checks against the public table
@@ -180,7 +207,8 @@ pytest
 
 ## How it works
 
-`check_metric.py` holds the checker; `check_batch.py` just loops over it:
+`check_metric.py` holds the checker; `check_batch.py` loops over it and
+`scan_table.py` reuses its query helpers:
 
 - `run_scalar_query` runs SQL that must return one value.
 - `run_rows_query` and `recompute_in_pandas` pull raw rows and aggregate them in Python.

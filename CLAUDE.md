@@ -34,16 +34,25 @@ number matches one of them. In `check_metric.py`:
 A check with no second method prints `Cross-check: NONE` and should be treated
 as incomplete. Never hard-code or "remember" a number as the truth; recompute it.
 
+The same rule covers warnings: `scan_table.py` raises a warning only when a
+real query against the source data shows the problem (the actual min/max, the
+actual duplicate count, the actual null share). A column name alone is never
+enough to warn; it only decides which rule to test.
+
 ## Layout
 
 - `check_metric.py` - the checker and its single-metric CLI (everything in one file on purpose)
 - `check_batch.py` - runs every check in a JSON config, prints a summary, exits non-zero on failure
+- `scan_table.py` - profiles every column of a table and warns about silent-mistake risks
+  (amount typed as time, duplicate ids, numbers stored as strings, high nulls); prints true
+  SUMs two ways for amount columns
 - `examples/austin_bikeshare.json` - batch config with two matching claims and one planted error;
   `examples/sql/` holds SQL referenced from it as `@sql/file.sql`
 - `examples/demo.py` - two checks against `bigquery-public-data.austin_bikeshare.bikeshare_trips`:
   one claim that matches, one planted wrong number that gets caught
 - `examples/dashboard_claims.json` - the "dashboard numbers" the demo validates
-- `tests/` - offline tests with a fake BigQuery client (`test_check_metric.py`, `test_check_batch.py`)
+- `tests/` - offline tests with a fake BigQuery client (`test_check_metric.py`, `test_check_batch.py`,
+  `test_scan_table.py`)
 - `README.md` - setup, auth, how to run
 
 ## Conventions
