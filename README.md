@@ -5,6 +5,9 @@ in BigQuery. The claim is compared with the metric computed from the raw table,
 and the metric is recomputed a second, independent way so a wrong definition or
 a data problem gets flagged too. AI is never the sole source of truth.
 
+**Demo video (40 s):** [watch the checker catch a wrong dashboard number](https://github.com/fpvjohnt/pumpkin-number-checker/releases/download/v0.1/pumpkin-labs-demo.mp4)
+(attached to [release v0.1](https://github.com/fpvjohnt/pumpkin-number-checker/releases/tag/v0.1)).
+
 ## Setup
 
 Requires Python 3.10 or newer.
