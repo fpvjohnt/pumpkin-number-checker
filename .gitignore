@@ -5,3 +5,5 @@ __pycache__/
 # never commit service-account keys
 *service-account*.json
 *credentials*.json
+# screen recordings
+*.mp4
